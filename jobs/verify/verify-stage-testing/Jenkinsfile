@@ -61,6 +61,7 @@ node {
                 cmd += [
                     "verify-stage-testing",
                     "--report-to-slack",
+                    "--report-to-mr",
                     "--version=${params.BUILD_VERSION}",
                     "--assembly=${params.ASSEMBLY}",
                 ]

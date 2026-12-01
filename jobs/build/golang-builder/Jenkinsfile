@@ -84,8 +84,8 @@ node {
                         defaultValue: false,
                     ),
                     booleanParam(
-                        name: 'MAJOR_BUMP',
-                        description: 'Indicates a major.minor golang version bump (e.g. 1.22 -> 1.23). Permits validation of go_latest even when the new version does not match current group.yml vars.',
+                        name: 'BUMP_GO_LATEST',
+                        description: 'Treat the provided golang version as the new GO_LATEST default builder (e.g. 1.22 -> 1.23). Permits versions not yet in group.yml vars; does not change an explicit GO_RPM_BUILDROOT.',
                         defaultValue: false,
                     ),
                     choice(
@@ -189,8 +189,8 @@ node {
                         if (params.EXTERNAL_GOLANG_RPMS) {
                             cmd << "--external-golang-rpms"
                         }
-                        if (params.MAJOR_BUMP) {
-                            cmd << "--major-bump"
+                        if (params.BUMP_GO_LATEST) {
+                            cmd << "--bump-go-latest"
                         }
                         if (params.NETWORK_MODE && params.NETWORK_MODE != "") {
                             cmd << "--network-mode=${params.NETWORK_MODE}"

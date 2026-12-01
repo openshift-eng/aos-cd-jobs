@@ -72,6 +72,7 @@ node {
                 cmd += [
                     "verify-release",
                     "--report-to-slack",
+                    "--report-to-mr",
                     "--version=${params.BUILD_VERSION}",
                     "--assembly=${params.ASSEMBLY}",
                 ]

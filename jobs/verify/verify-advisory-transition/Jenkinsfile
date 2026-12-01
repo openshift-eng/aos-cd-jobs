@@ -62,6 +62,7 @@ node {
                     cmd += [
                         "verify-advisory-transition",
                         "--report-to-slack",
+                        "--report-to-mr",
                         "--version=${params.BUILD_VERSION}",
                         "--assembly=${params.ASSEMBLY}",
                     ]

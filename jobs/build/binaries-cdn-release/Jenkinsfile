@@ -37,7 +37,7 @@ node {
                         name: 'BINARY',
                         description: 'The ocp-build-data binaries/ member to ship',
                         $class: 'hudson.model.ChoiceParameterDefinition',
-                        choices: ['openshift-install'].join('\n'),
+                        choices: ['openshift-install', 'opm'].join('\n'),
                     ],
                     commonlib.ocpVersionParam('BUILD_VERSION', '4plus'),
                     string(

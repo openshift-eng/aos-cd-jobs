@@ -29,9 +29,25 @@ node {
                 parameterDefinitions: [
                     commonlib.ocpVersionParam('BUILD_VERSION', '4plus'),
                     commonlib.artToolsParam(),
+                    booleanParam(
+                        name: 'REPORT_TO_SLACK',
+                        description: 'Post the final result to the release Slack channel',
+                        defaultValue: false,
+                    ),
+                    booleanParam(
+                        name: 'REPORT_TO_MR',
+                        description: 'Post this run link to the shipment merge request',
+                        defaultValue: false,
+                    ),
                     string(
                         name: 'ASSEMBLY',
                         description: 'Assembly name to verify (e.g. 4.22.9)',
+                        defaultValue: "",
+                        trim: true,
+                    ),
+                    string(
+                        name: 'UPSTREAM_BUILD_URL',
+                        description: '(Optional) URL of the build that triggered this CDN push; supplied automatically by artcd',
                         defaultValue: "",
                         trim: true,
                     ),
@@ -42,6 +58,11 @@ node {
 
     if (currentBuild.description == null) {
         currentBuild.description = ""
+    }
+    def upstreamBuildUrl = params.UPSTREAM_BUILD_URL?.trim()
+    if (upstreamBuildUrl?.startsWith('https://') || upstreamBuildUrl?.startsWith('http://')) {
+        def escapedUpstreamBuildUrl = upstreamBuildUrl.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;').replace("'", '&#39;')
+        currentBuild.description += "CDN push triggered by <a href=\"${escapedUpstreamBuildUrl}\">${escapedUpstreamBuildUrl}</a><br>"
     }
 
     try {
@@ -61,11 +82,15 @@ node {
             ]
             cmd += [
                 "verify-cdn-push",
-                "--report-to-slack",
-                "--report-to-mr",
                 "--version=${params.BUILD_VERSION}",
                 "--assembly=${params.ASSEMBLY}",
             ]
+            if (params.REPORT_TO_SLACK) {
+                cmd << "--report-to-slack"
+            }
+            if (params.REPORT_TO_MR) {
+                cmd << "--report-to-mr"
+            }
 
             buildlib.withAppCiAsArtPublish() {
                 withCredentials([

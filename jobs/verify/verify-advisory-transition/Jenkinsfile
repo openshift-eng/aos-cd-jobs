@@ -25,6 +25,16 @@ node {
             parameterDefinitions: [
                 commonlib.ocpVersionParam('BUILD_VERSION', '4plus'),
                 commonlib.artToolsParam(),
+                booleanParam(
+                    name: 'REPORT_TO_SLACK',
+                    description: 'Post the final result to the release Slack channel',
+                    defaultValue: false,
+                ),
+                booleanParam(
+                    name: 'REPORT_TO_MR',
+                    description: 'Post this run link to the shipment merge request',
+                    defaultValue: false,
+                ),
                 commonlib.dryrunParam(),
                 commonlib.mockParam(),
                 string(
@@ -61,11 +71,15 @@ node {
                     }
                     cmd += [
                         "verify-advisory-transition",
-                        "--report-to-slack",
-                        "--report-to-mr",
                         "--version=${params.BUILD_VERSION}",
                         "--assembly=${params.ASSEMBLY}",
                     ]
+                    if (params.REPORT_TO_SLACK) {
+                        cmd << "--report-to-slack"
+                    }
+                    if (params.REPORT_TO_MR) {
+                        cmd << "--report-to-mr"
+                    }
                     withCredentials([
                         file(credentialsId: 'quay-auth-file', variable: 'QUAY_AUTH_FILE'),
                         string(credentialsId: 'art-bot-jenkins-gitlab', variable: 'GITLAB_TOKEN'),

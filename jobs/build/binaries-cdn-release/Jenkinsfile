@@ -33,12 +33,12 @@ node {
                     commonlib.dryrunParam(),
                     commonlib.mockParam(),
                     commonlib.artToolsParam(),
-                    [
+                    string(
                         name: 'BINARY',
-                        description: 'The ocp-build-data binaries/ member to ship',
-                        $class: 'hudson.model.ChoiceParameterDefinition',
-                        choices: ['openshift-install', 'opm'].join('\n'),
-                    ],
+                        description: 'The ocp-build-data binaries/ member to ship, e.g. openshift-install or opm (artcd rejects names it does not know)',
+                        defaultValue: "",
+                        trim: true,
+                    ),
                     commonlib.ocpVersionParam('BUILD_VERSION', '4plus'),
                     string(
                         name: 'ASSEMBLY',

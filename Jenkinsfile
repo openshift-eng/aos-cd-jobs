@@ -28,6 +28,16 @@ node {
                 parameterDefinitions: [
                     commonlib.ocpVersionParam('BUILD_VERSION', '4plus'),
                     commonlib.artToolsParam(),
+                    booleanParam(
+                        name: 'REPORT_TO_SLACK',
+                        description: 'Post the final result to the release Slack channel',
+                        defaultValue: false,
+                    ),
+                    booleanParam(
+                        name: 'REPORT_TO_MR',
+                        description: 'Post this run link to the shipment merge request',
+                        defaultValue: false,
+                    ),
                     commonlib.dryrunParam(),
                     string(
                         name: 'ASSEMBLY',
@@ -71,11 +81,15 @@ node {
                 }
                 cmd += [
                     "verify-release",
-                    "--report-to-slack",
-                    "--report-to-mr",
                     "--version=${params.BUILD_VERSION}",
                     "--assembly=${params.ASSEMBLY}",
                 ]
+                if (params.REPORT_TO_SLACK) {
+                    cmd << "--report-to-slack"
+                }
+                if (params.REPORT_TO_MR) {
+                    cmd << "--report-to-mr"
+                }
                 if (params.SKIP_STEPS) {
                     for (step in params.SKIP_STEPS.split("[,\\s]+")) {
                         cmd << "--skip=${step.trim()}"

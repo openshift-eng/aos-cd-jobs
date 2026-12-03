@@ -54,6 +54,11 @@ node() {
                             defaultValue: "",
                             trim: true,
                         ),
+                        booleanParam(
+                            name: "SKIP_CVE_FLAWS",
+                            description: "Defer shipment CVE flaw attachment and leave the shipment MR in draft for manual reconciliation.",
+                            defaultValue: false,
+                        ),
                         commonlib.dryrunParam(),
                         commonlib.mockParam(),
                     ]
@@ -95,6 +100,9 @@ node() {
                 }
                 if (params.PLR_TEMPLATE_COMMIT) {
                     cmd << "--plr-template=${params.PLR_TEMPLATE_COMMIT}"
+                }
+                if (params.SKIP_CVE_FLAWS) {
+                    cmd += ["--skip-cve-flaws"]
                 }
                 echo "Will run ${cmd.join(' ')}"
 

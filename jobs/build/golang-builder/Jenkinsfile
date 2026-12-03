@@ -88,6 +88,11 @@ node {
                         description: 'Treat the provided golang version as the new GO_LATEST default builder (e.g. 1.22 -> 1.23). Permits versions not yet in group.yml vars; does not change an explicit GO_RPM_BUILDROOT.',
                         defaultValue: false,
                     ),
+                    booleanParam(
+                        name: 'CI_IMAGES_REFRESH',
+                        description: 'Run the CI golang builder/build-root refresh step (rebuild + sync-ci-images)',
+                        defaultValue: true,
+                    ),
                     choice(
                         name: 'NETWORK_MODE',
                         description: 'Override network mode for Konflux builds',
@@ -191,6 +196,9 @@ node {
                         }
                         if (params.BUMP_GO_LATEST) {
                             cmd << "--bump-go-latest"
+                        }
+                        if (params.CI_IMAGES_REFRESH){
+                            cmd << "--ci-images-refresh"
                         }
                         if (params.NETWORK_MODE && params.NETWORK_MODE != "") {
                             cmd << "--network-mode=${params.NETWORK_MODE}"

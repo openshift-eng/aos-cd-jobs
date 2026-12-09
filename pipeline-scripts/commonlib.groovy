@@ -59,6 +59,7 @@ LPClusterGroups = [
     "oadp-1.4",
     "oadp-1.5",
     "oadp-1.6",
+    "oadp-1.7",
     "oc-mirror-2.0",
     "osus-5.0",
     "quay-3.9",

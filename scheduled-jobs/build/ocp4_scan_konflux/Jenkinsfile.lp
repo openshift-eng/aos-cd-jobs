@@ -35,7 +35,6 @@ timeout(time: 4, unit: 'HOURS') {
                     cmd << "--version=${version}"
                 }
             }
-            cmd << "--serial"
 
             withCredentials([
                         string(credentialsId: 'jenkins-service-account', variable: 'JENKINS_SERVICE_ACCOUNT'),

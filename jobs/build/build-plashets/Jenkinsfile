@@ -78,6 +78,12 @@ node {
                             description: 'Ignore global and group freeze_automation policy for this run; compose locks still apply',
                             defaultValue: false,
                         ),
+                        string(
+                            name: 'OVERRIDE_NVRS',
+                            description: '(Optional, golang group only) Comma/space-separated NVRs to force into the plashets regardless of brew tags. They are published under a go-scoped golang-<go>-elN slug.',
+                            defaultValue: '',
+                            trim: true,
+                        ),
                     ]
                 ],
             ]
@@ -138,6 +144,9 @@ node {
             }
             if (params.VERSION) {
                 cmd << "--version=${params.VERSION}"
+            }
+            for (nvr in commonlib.parseList(params.OVERRIDE_NVRS)) {
+                cmd << "--override-nvr=${nvr}"
             }
 
             try {

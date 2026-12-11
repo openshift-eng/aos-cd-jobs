@@ -8,6 +8,19 @@ node {
     commonlib.describeJob("golang-builder", """
         <h2>Build and update golang-builder images</h2>
         <b>Timing</b>: This is only ever run by humans, as needed. No job should be calling it.
+
+        BUILD_VERSION is optional. Leave it empty and targets come from group.yml of every openshift-X.Y
+        branch in pre-release, signing or release phase, resolved per RHEL version:
+        <ul>
+          <li>TAG_BUILD tags each golang RPM only into the override tags of versions that support its RHEL
+              version and whose GO_RPM_BUILDROOT (or GO_LATEST) matches the golang major.minor.</li>
+          <li>A RHEL version with no such OCP version is never tagged. Its builder is built from a go-scoped
+              golang-&lt;go&gt;-elN plashet on an OCP version that supports that RHEL version.</li>
+          <li>Golang tracker bugs are updated for every version that uses the golang major.minor.</li>
+          <li>To move GO_LATEST or GO_RPM_BUILDROOT, open an ocp-build-data PR first, then rerun with TAG_BUILD.</li>
+        </ul>
+        Set BUILD_VERSION to target exactly one OCP version, e.g. extended-support 4.12-4.18. TAG_BUILD then
+        tags only into that version, and only when its GO_RPM_BUILDROOT (or GO_LATEST) matches.
     """)
 
     // Expose properties for a parameterized build
@@ -18,7 +31,9 @@ node {
             [
                 $class: 'ParametersDefinitionProperty',
                 parameterDefinitions: [
-                    commonlib.ocpVersionParam('BUILD_VERSION', '4plus'),
+                    commonlib.ocpVersionParam('BUILD_VERSION', '4plus', ['']) + [
+                        description: '(Optional) Target exactly this OCP version, e.g. extended-support 4.12-4.18. Empty: every openshift-X.Y branch in pre-release, signing or release phase.',
+                    ],
                     string(
                         name: 'DOOZER_DATA_PATH',
                         description: 'ocp-build-data fork to use (e.g. test customizations on your own fork)',
@@ -46,12 +61,8 @@ node {
                         description: 'Force update found tracker bugs for the given CVEs, even if the latest nightly is not found containing fixed builds',
                     ),
                     booleanParam(
-                        name: 'SCRATCH',
-                        description: 'Perform a scratch build (will not use an NVR or update tags)',
-                    ),
-                    booleanParam(
                         name: 'TAG_BUILD',
-                        description: 'Tag builds into override tag if they are not tagged',
+                        description: 'Tag each golang RPM into the override tag of every active OCP version that supports its RHEL version and whose group.yml GO_RPM_BUILDROOT (or GO_LATEST) matches the golang major.minor. With BUILD_VERSION set, only that version. Other versions are never tagged.',
                     ),
                     string(
                         name: 'ART_JIRA',
@@ -66,7 +77,7 @@ node {
                     choice(
                         name: 'BUILD_SYSTEM',
                         choices: ['konflux'],
-                        description: 'Build system to use for golang-builder images (brew, konflux, or both). Defaults to konflux.',
+                        description: 'Build system for golang-builder images. Only konflux is supported.',
                     ),
                     choice(
                         name: 'ASSEMBLY',
@@ -74,18 +85,8 @@ node {
                         description: 'Stream-type assembly to use for golang-builder operations. Defaults to stream.',
                     ),
                     booleanParam(
-                        name: 'SKIP_PR',
-                        description: 'Skip PR generation for ocp-build-data updates.',
-                        defaultValue: false,
-                    ),
-                    booleanParam(
                         name: 'EXTERNAL_GOLANG_RPMS',
                         description: 'Use golang RPMs from external repos (not tagged in rhaos build tags). Skips tagging and availability checks.',
-                        defaultValue: false,
-                    ),
-                    booleanParam(
-                        name: 'BUMP_GO_LATEST',
-                        description: 'Treat the provided golang version as the new GO_LATEST default builder (e.g. 1.22 -> 1.23). Permits versions not yet in group.yml vars; does not change an explicit GO_RPM_BUILDROOT.',
                         defaultValue: false,
                     ),
                     choice(
@@ -151,10 +152,12 @@ node {
                         }
                         cmd += [
                             "update-golang",
-                            "--ocp-version=${params.BUILD_VERSION}",
                             "--art-jira=${params.ART_JIRA}",
                             "${golang_nvrs}"
                         ]
+                        if (params.BUILD_VERSION) {
+                            cmd << "--ocp-version=${params.BUILD_VERSION}"
+                        }
                         if (params.DOOZER_DATA_PATH) {
                             cmd << "--data-path=${params.DOOZER_DATA_PATH}"
                         }
@@ -163,9 +166,6 @@ node {
                         }
                         if (params.FIXED_CVES) {
                             cmd << "--cves=${params.FIXED_CVES}"
-                        }
-                        if (params.SCRATCH) {
-                            cmd << "--scratch"
                         }
                         if (params.FORCE_UPDATE_TRACKERS) {
                             cmd << "--force-update-tracker"
@@ -183,14 +183,8 @@ node {
                             cmd << "--build-system=${params.BUILD_SYSTEM}"
                         }
                         cmd << "--assembly=${params.ASSEMBLY}"
-                        if (params.SKIP_PR) {
-                            cmd << "--skip-pr"
-                        }
                         if (params.EXTERNAL_GOLANG_RPMS) {
                             cmd << "--external-golang-rpms"
-                        }
-                        if (params.BUMP_GO_LATEST) {
-                            cmd << "--bump-go-latest"
                         }
                         if (params.NETWORK_MODE && params.NETWORK_MODE != "") {
                             cmd << "--network-mode=${params.NETWORK_MODE}"

@@ -28,6 +28,19 @@ node {
                 [
                     $class: 'ParametersDefinitionProperty',
                     parameterDefinitions: [
+                        string(
+                            name: 'OVERLAY_CONFIG_CREDENTIAL_ID',
+                            description: 'Optional private overlay YAML file credential; group gates still apply.',
+                            defaultValue: '',
+                            trim: true,
+                        ),
+                        string(
+                            name: 'OVERLAY_CONFIG_SHA256',
+                            description: 'Expected private overlay data revision; propagated to downstream jobs.',
+                            defaultValue: '',
+                            trim: true,
+                        ),
+
                         commonlib.dryrunParam(),
                         commonlib.mockParam(),
                         commonlib.artToolsParam(),
@@ -160,7 +173,9 @@ node {
                         string(credentialsId: 'jenkins-service-account-token', variable: 'JENKINS_SERVICE_ACCOUNT_TOKEN'),
                     ]) {
                         withEnv(["BUILD_URL=${BUILD_URL}", "JOB_NAME=${JOB_NAME}"]) {
-                            sh(script: cmd.join(' '), returnStdout: true)
+                            buildlib.withOverlayConfig(params.OVERLAY_CONFIG_CREDENTIAL_ID, params.OVERLAY_CONFIG_SHA256) {
+                                sh(script: cmd.join(' '), returnStdout: true)
+                            }
                         }
                     }
                 }

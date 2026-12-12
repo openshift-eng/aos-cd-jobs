@@ -25,6 +25,19 @@ node {
             [
                 $class: 'ParametersDefinitionProperty',
                 parameterDefinitions: [
+                    string(
+                        name: 'OVERLAY_CONFIG_CREDENTIAL_ID',
+                        description: 'Optional private overlay YAML file credential; group gates still apply.',
+                        defaultValue: '',
+                        trim: true,
+                    ),
+                    string(
+                        name: 'OVERLAY_CONFIG_SHA256',
+                        description: 'Expected private overlay data revision; propagated to downstream jobs.',
+                        defaultValue: '',
+                        trim: true,
+                    ),
+
                     commonlib.dryrunParam(),
                     commonlib.mockParam(),
                     commonlib.artToolsParam(),
@@ -276,7 +289,9 @@ node {
                     withEnv(envVars) {
                         buildlib.init_artcd_working_dir()
                         try {
-                            sh(script: cmd.join(' '))
+                            buildlib.withOverlayConfig(params.OVERLAY_CONFIG_CREDENTIAL_ID, params.OVERLAY_CONFIG_SHA256) {
+                                sh(script: cmd.join(' '))
+                            }
                         } catch (FlowInterruptedException err) {
                             currentBuild.result = "ABORTED"
                         } catch (err) {

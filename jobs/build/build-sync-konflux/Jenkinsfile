@@ -35,6 +35,19 @@ node() {
         [
             $class: 'ParametersDefinitionProperty',
             parameterDefinitions: [
+                string(
+                    name: 'OVERLAY_CONFIG_CREDENTIAL_ID',
+                    description: 'Optional private overlay YAML file credential; group gates still apply.',
+                    defaultValue: '',
+                    trim: true,
+                ),
+                string(
+                    name: 'OVERLAY_CONFIG_SHA256',
+                    description: 'Expected private overlay data revision; propagated to downstream jobs.',
+                    defaultValue: '',
+                    trim: true,
+                ),
+
                 commonlib.suppressEmailParam(),
                 commonlib.mockParam(),
                 commonlib.ocpVersionParam('BUILD_VERSION', '4plus'),
@@ -224,7 +237,9 @@ node() {
                         }
                     }
                     withEnv(envVars) {
-                        sh(script: cmd.join(' '), returnStdout: true)
+                        buildlib.withOverlayConfig(params.OVERLAY_CONFIG_CREDENTIAL_ID, params.OVERLAY_CONFIG_SHA256) {
+                            sh(script: cmd.join(' '), returnStdout: true)
+                        }
                     }
                 }
             }

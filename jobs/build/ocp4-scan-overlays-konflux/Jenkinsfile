@@ -47,6 +47,11 @@ timeout(activity: true, time: 60, unit: 'MINUTES') {
                         defaultValue: false,
                     ),
                     booleanParam(
+                        name: 'SKIP_PLASHET_CHECKS',
+                        description: 'Skip image and RHCOS RPM freshness checks that read plashet metadata',
+                        defaultValue: false,
+                    ),
+                    booleanParam(
                         name: 'DRY_RUN',
                         description: 'Scan active overlays without triggering builds or payload sync',
                         defaultValue: true,
@@ -97,6 +102,9 @@ timeout(activity: true, time: 60, unit: 'MINUTES') {
                 }
                 if (params.SKIP_RPMS) {
                     cmd << "--skip-rpms"
+                }
+                if (params.SKIP_PLASHET_CHECKS) {
+                    cmd << "--skip-plashet-checks"
                 }
 
                 // Run pipeline

@@ -1,70 +1,156 @@
-// Update-branches job
+// activity == true, means that the timeout will only occur if there
+// is no log activity for the specified period.
+timeout(activity: true, time: 60, unit: 'MINUTES') {
+    node() {
+        timestamps {
+        checkout scm
+        def buildlib = load("pipeline-scripts/buildlib.groovy")
+        def commonlib = buildlib.commonlib
 
-properties(
-  [
-    disableConcurrentBuilds(),
-    disableResume(),
-    buildDiscarder(
-      logRotator(
-        artifactDaysToKeepStr: '60',
-        daysToKeepStr: '60')
-    ),
-  ]
-)
+        def artcd_working = "${WORKSPACE}/artcd_working"
 
-// https://issues.jenkins-ci.org/browse/JENKINS-33511
-def set_workspace() {
-  if(env.WORKSPACE == null) {
-    env.WORKSPACE = WORKSPACE = pwd()
-  }
-}
+        // Expose properties for a parameterized build
+        properties(
+            [
+                buildDiscarder(
+                    logRotator(
+                        artifactDaysToKeepStr: '20',
+                        daysToKeepStr: '20'
+                    )
+                ),
+                [
+                    $class: 'ParametersDefinitionProperty',
+                    parameterDefinitions: [
+                        commonlib.artToolsParam(),
+                        commonlib.ocpVersionParam('VERSION', '4plus'),
+                    string(
+                        name: 'DOOZER_DATA_PATH',
+                        description: 'ocp-build-data fork to use (e.g. test customizations on your own fork)',
+                        defaultValue: "https://github.com/openshift-eng/ocp-build-data",
+                        trim: true,
+                    ),
+                    string(
+                        name: 'DOOZER_DATA_GITREF',
+                        description: '(Optional) Doozer data path git [branch / tag / sha] to use',
+                        defaultValue: "",
+                        trim: true,
+                    ),
+                    string(
+                        name: 'IMAGE_LIST',
+                        description: '(Optional) Comma/space-separated list to include/exclude per BUILD_IMAGES (e.g. logging-kibana5,openshift-jenkins-2)',
+                        defaultValue: "",
+                        trim: true,
+                    ),
+                    booleanParam(
+                        name: 'SKIP_RPMS',
+                        description: 'Skip loading RPMs (useful when repo cloning is not possible)',
+                        defaultValue: false,
+                    ),
+                    booleanParam(
+                        name: 'DRY_RUN',
+                        description: 'Scan active overlays without triggering builds or payload sync',
+                        defaultValue: true,
+                    ),
+                    commonlib.mockParam(),
+                    commonlib.enableTelemetryParam(),
+                    commonlib.telemetryEndpointParam(),
+                    ]
+                ],
+                disableResume()
+            ]
+        )
 
-node('openshift-build-1') {
-    timestamps {
-  try {
-    timeout(time: 30, unit: 'MINUTES') {
-      deleteDir()
-      set_workspace()
-      dir('aos-cd-jobs') {
-        stage('clone') {
-          checkout scm
-          sh 'git checkout master'
+        commonlib.checkMock()
+
+        stage("Initialize") {
+            currentBuild.displayName = "#${currentBuild.number} ${params.VERSION} overlays"
+
+            if (params.DRY_RUN) {
+                currentBuild.displayName += " [DRY_RUN]"
+            }
         }
-        stage('run') {
-          final url = sh(
-            returnStdout: true,
-            script: 'git config remote.origin.url')
-          if(!(url =~ /^[-\w]+@[-\w]+(\.[-\w]+)*:/)) {
-            error('This job uses ssh keys for auth, please use an ssh url')
-          }
-          def prune = true, key = 'openshift-bot'
-          if(url.trim() != 'git@github.com:openshift-eng/aos-cd-jobs.git') {
-            prune = false
-            key = "${(url =~ /.*:([^\/]+)/)[0][1]}-aos-cd-bot"
-          }
-          sshagent([key]) {
-            sh """\
-python3 -m venv ../env/
-. ../env/bin/activate
-pip install gitpython
-export GIT_PYTHON_TRACE=full
-${prune ? 'python -m aos_cd_jobs.pruner' : 'echo Fork, skipping pruner'}
-python -m aos_cd_jobs.updater
-"""
-          }
+
+        stage("Scan") {
+            sshagent(["openshift-bot"]) {
+                buildlib.init_artcd_working_dir()
+                def cmd = [
+                    "artcd",
+                    "-v",
+                    "--working-dir=./artcd_working",
+                    "--config=./config/artcd.toml",
+                ]
+                if (params.DRY_RUN) {
+                    cmd << "--dry-run"
+                }
+                cmd += [
+                    "beta:konflux:ocp4-scan-overlays",
+                    "--version=${params.VERSION}",
+                ]
+                if (params.DOOZER_DATA_PATH) {
+                    cmd << "--data-path=${params.DOOZER_DATA_PATH}"
+                }
+                if (params.DOOZER_DATA_GITREF) {
+                    cmd << "--data-gitref=${params.DOOZER_DATA_GITREF}"
+                }
+                if (params.IMAGE_LIST) {
+                    cmd << "--image-list=${commonlib.cleanCommaList(params.IMAGE_LIST)}"
+                }
+                if (params.SKIP_RPMS) {
+                    cmd << "--skip-rpms"
+                }
+
+                // Run pipeline
+                buildlib.withAppCiAsArtPublish() {
+                    withCredentials([
+                            string(credentialsId: 'jenkins-service-account', variable: 'JENKINS_SERVICE_ACCOUNT'),
+                            string(credentialsId: 'jenkins-service-account-token', variable: 'JENKINS_SERVICE_ACCOUNT_TOKEN'),
+                            string(credentialsId: 'redis-server-password', variable: 'REDIS_SERVER_PASSWORD'),
+                            string(credentialsId: 'openshift-bot-token', variable: 'GITHUB_TOKEN'),
+                            string(credentialsId: 'openshift-art-build-bot-app-id', variable: 'GITHUB_APP_ID'),
+                            file(credentialsId: 'openshift-art-build-bot-private-key.pem', variable: 'GITHUB_APP_PRIVATE_KEY_PATH'),
+                            string(credentialsId: 'art-bot-slack-token', variable: 'SLACK_BOT_TOKEN'),
+                            file(credentialsId: 'quay-auth-file', variable: 'QUAY_AUTH_FILE'),
+                            file(credentialsId: 'konflux-gcp-app-creds-prod', variable: 'GOOGLE_APPLICATION_CREDENTIALS'),
+                            file(credentialsId: 'creds_registry.redhat.io', variable: 'KONFLUX_OPERATOR_INDEX_AUTH_FILE'),
+                            string(credentialsId: 'jira-bot-token', variable: 'JIRA_TOKEN'),
+                        ]) {
+                        // There is a vanishingly small race condition here, but it is not dangerous;
+                        // it can only lead to undesired delays (i.e. waiting to scan while a build is ongoing).
+                        wrap([$class: 'BuildUser']) {
+                            builderEmail = env.BUILD_USER_EMAIL
+                        }
+
+                        def envVars = ["BUILD_USER_EMAIL=${builderEmail?: ''}", "BUILD_URL=${BUILD_URL}", "JOB_NAME=${JOB_NAME}"]
+                        if (params.TELEMETRY_ENABLED) {
+                            envVars << "TELEMETRY_ENABLED=1"
+                            if (params.OTEL_EXPORTER_OTLP_ENDPOINT && params.OTEL_EXPORTER_OTLP_ENDPOINT != "") {
+                                envVars << "OTEL_EXPORTER_OTLP_ENDPOINT=${params.OTEL_EXPORTER_OTLP_ENDPOINT}"
+                            }
+                        }
+                        withEnv(envVars) {
+                            try {
+                                echo "Will run ${cmd.join(' ')}"
+
+                                timeout(activity: true, time: 60, unit: 'MINUTES') {
+                                    sh(script: cmd.join(' '))
+                                }
+
+                            } catch (err) {
+                                echo "Error scanning ${params.VERSION} overlays:\n${err}"
+                                throw err
+
+                            } finally {
+                                commonlib.safeArchiveArtifacts([
+                                    "artcd_working/**/*.log",
+                                    "artcd_working/**/*.yaml",
+                                ])
+                                buildlib.cleanWorkspace()
+                            }
+                        } // withEnv
+                    } // withCredentials
+                } // withAppCiAsArtPublish
+            } // sshagent
+        } // stage
+    }
         }
-      }
-    }
-  } catch(err) {
-    mail(
-      to: 'jupierce@redhat.com',
-      from: "aos-cicd@redhat.com",
-      subject: 'aos-cd-jobs-branches job: error',
-      body: """\
-Encountered an error while running the aos-cd-jobs-branches job: ${err}\n\n
-Jenkins job: ${env.BUILD_URL}
-""")
-    throw err
-  }
-    }
 }

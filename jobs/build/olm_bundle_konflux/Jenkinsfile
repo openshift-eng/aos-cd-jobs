@@ -24,18 +24,6 @@ node() {
         [
             $class: 'ParametersDefinitionProperty',
             parameterDefinitions: [
-                string(
-                    name: 'OVERLAY_CONFIG_CREDENTIAL_ID',
-                    description: 'Optional private overlay YAML file credential; group gates still apply.',
-                    defaultValue: '',
-                    trim: true,
-                ),
-                string(
-                    name: 'OVERLAY_CONFIG_SHA256',
-                    description: 'Expected private overlay data revision; propagated to downstream jobs.',
-                    defaultValue: '',
-                    trim: true,
-                ),
                 commonlib.artToolsParam(),
                 string(
                     name: 'BUILD_VERSION',
@@ -201,7 +189,7 @@ node() {
                             // Run the command and capture exit code
                             // Exit code 2 indicates UNSTABLE (partial bundle build success)
                             def exitCode
-                            buildlib.withOverlayConfig(params.OVERLAY_CONFIG_CREDENTIAL_ID, params.OVERLAY_CONFIG_SHA256) {
+                            buildlib.withOverlayJira(params.ASSEMBLY) {
                                 exitCode = sh(script: cmd.join(' '), returnStatus: true)
                             }
                             if (exitCode == 2) {

@@ -22,19 +22,6 @@ timeout(activity: true, time: 60, unit: 'MINUTES') {
                 [
                     $class: 'ParametersDefinitionProperty',
                     parameterDefinitions: [
-                        string(
-                            name: 'OVERLAY_CONFIG_CREDENTIAL_ID',
-                            description: 'Optional private overlay YAML file credential; group gates still apply.',
-                            defaultValue: '',
-                            trim: true,
-                        ),
-                        string(
-                            name: 'OVERLAY_CONFIG_SHA256',
-                            description: 'Expected private overlay data revision; propagated to downstream jobs.',
-                            defaultValue: '',
-                            trim: true,
-                        ),
-
                         commonlib.artToolsParam(),
                         commonlib.ocpVersionParam('VERSION', '4plus'),
                         string(
@@ -153,9 +140,7 @@ timeout(activity: true, time: 60, unit: 'MINUTES') {
                                 echo "Will run ${cmd.join(' ')}"
 
                                 timeout(activity: true, time: 60, unit: 'MINUTES') {
-                                    buildlib.withOverlayConfig(params.OVERLAY_CONFIG_CREDENTIAL_ID, params.OVERLAY_CONFIG_SHA256) {
-                                        sh(script: cmd.join(' '))
-                                    }
+                                    sh(script: cmd.join(' '))
                                 }
 
                             } catch (err) {

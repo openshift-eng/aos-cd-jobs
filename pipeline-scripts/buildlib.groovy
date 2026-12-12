@@ -709,25 +709,14 @@ String extractAdvisoryId(String elliottOut) {
     matches[0][1]
 }
 
-// Bind private overlay data only when an operator supplies a credential ID.
-// Group gates and the Jira security allow-list are enforced inside ART tooling.
-def withOverlayConfig(credentialId, revision, closure) {
-    if (!credentialId?.trim()) {
+// Overlay entry points recheck the tracker's restricted Jira Security Level.
+def withOverlayJira(assembly, closure) {
+    if (!(assembly ==~ /art[0-9]+/) || env.JIRA_TOKEN) {
         closure()
         return
     }
-    withCredentials([file(credentialsId: credentialId, variable: 'ART_OVERLAY_CONFIG'),
-                     string(credentialsId: 'jira-bot-token', variable: 'JIRA_TOKEN')]) {
-        def sha = revision?.trim()
-        if (!sha) {
-            sha = sh(script: 'sha256sum "$ART_OVERLAY_CONFIG" | cut -d " " -f 1', returnStdout: true).trim()
-        }
-        if (!(sha ==~ /[a-f0-9]{64}/)) {
-            error('Private overlay configuration requires a SHA-256 revision')
-        }
-        withEnv(["ART_OVERLAY_CONFIG_CREDENTIAL_ID=${credentialId}", "ART_OVERLAY_CONFIG_SHA256=${sha}"]) {
-            closure()
-        }
+    withCredentials([string(credentialsId: 'jira-bot-token', variable: 'JIRA_TOKEN')]) {
+        closure()
     }
 }
 

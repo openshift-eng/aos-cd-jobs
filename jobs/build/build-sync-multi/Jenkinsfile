@@ -8,14 +8,12 @@ node() {
     def commonlib = buildlib.commonlib
     def slacklib = commonlib.slacklib
     commonlib.describeJob("build-sync-multi", """
-        <h2>Multi-model payload sync for 4.y images</h2>
+        <h2>Multi-architecture payload sync for 4.y images</h2>
         <b>Timing</b>: Usually automated via scheduled job. Human might use to manually trigger.
 
-        This job generates multi-model payloads using Konflux-built images. Multi-model payloads
-        combine images from different architectures into a single heterogeneous release.
-
-        Unlike regular build-sync, this creates payloads where the base architecture can be
-        specified (e.g., amd64:0 means use the latest amd64 nightly as the base).
+        Stream runs model an existing nightly (default: amd64:0). Overlay runs select builds
+        directly from the assembly and its basis, with MULTI_MODEL left empty.
+        Both produce multi-architecture payloads without single-architecture ImageStreams.
 
         For more details see the <a href="https://github.com/openshift-eng/aos-cd-jobs/blob/master/jobs/build/build-sync-multi/README.md" target="_blank">README</a>
     """)
@@ -45,8 +43,8 @@ node() {
                 ),
                 string(
                     name: 'MULTI_MODEL',
-                    description: 'Multi-model specification (e.g. "amd64:0" for latest amd64 nightly as base)',
-                    defaultValue: "amd64:0",
+                    description: 'Optional nightly to model. Empty defaults to amd64:0 for stream; overlays require empty.',
+                    defaultValue: "",
                     trim: true,
                 ),
                 string(
@@ -95,8 +93,8 @@ node() {
     commonlib.checkMock()
 
     stage("Initialize") {
-        echo("Initializing ${params.BUILD_VERSION} multi-model sync: #${currentBuild.number}")
-        currentBuild.displayName = "${BUILD_VERSION} - ${ASSEMBLY} [MULTI-MODEL]"
+        echo("Initializing ${params.BUILD_VERSION} multi sync: #${currentBuild.number}")
+        currentBuild.displayName = "${BUILD_VERSION} - ${ASSEMBLY} [MULTI]"
 
         // doozer_working must be in WORKSPACE in order to have artifacts archived
         mirrorWorking = "${env.WORKSPACE}/MIRROR_working"
@@ -128,7 +126,7 @@ node() {
         if (currentBuild.description == null) {
             currentBuild.description = ""
         }
-        currentBuild.description += "Arches: ${arches.join(', ')}<br>Multi-model: ${params.MULTI_MODEL}"
+        currentBuild.description += "Arches: ${arches.join(', ')}<br>Model: ${params.MULTI_MODEL ?: 'assembly default'}"
     }
 
     stage("Version dumps") {
@@ -152,8 +150,10 @@ node() {
             "build-sync-multi",
             "--version=${params.BUILD_VERSION}",
             "--assembly=${params.ASSEMBLY}",
-            "--multi-model=${params.MULTI_MODEL}",
         ]
+        if (params.MULTI_MODEL) {
+            cmd << "--multi-model=${params.MULTI_MODEL}"
+        }
         cmd << "--data-path=${params.DOOZER_DATA_PATH}"
         if (params.EMERGENCY_IGNORE_ISSUES) {
             cmd << "--emergency-ignore-issues"
@@ -202,7 +202,7 @@ node() {
                     to: "aos-art-automation+failed-build-sync-multi@redhat.com",
                     from: "aos-art-automation@redhat.com",
                     replyTo: "aos-team-art@redhat.com",
-                    subject: "Error during OCP ${params.BUILD_VERSION} multi-model build sync",
+                    subject: "Error during OCP ${params.BUILD_VERSION} multi build sync",
                     body: """
     There was an issue running build-sync-multi for OCP ${params.BUILD_VERSION}:
 

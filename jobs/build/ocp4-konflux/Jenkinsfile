@@ -144,7 +144,7 @@ node {
                     ),
                     booleanParam(
                         name: 'SKIP_BUILD_SYNC',
-                        description: 'Skip the build-sync-konflux step after the build',
+                        description: 'Skip payload sync after the build (build-sync-multi for overlays, build-sync-konflux otherwise)',
                         defaultValue: false,
                     ),
                     choice(

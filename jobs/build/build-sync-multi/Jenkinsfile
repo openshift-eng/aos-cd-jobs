@@ -106,7 +106,17 @@ node() {
             currentBuild.displayName += " [DRY_RUN]"
         }
 
-        def arches = buildlib.branch_arches("openshift-${params.BUILD_VERSION}", false, params.DOOZER_DATA_GITREF ?: '').toList()
+        def arches
+        withCredentials([
+            string(credentialsId: 'openshift-art-build-bot-app-id', variable: 'GITHUB_APP_ID'),
+            file(credentialsId: 'openshift-art-build-bot-private-key.pem', variable: 'GITHUB_APP_PRIVATE_KEY_PATH'),
+            string(credentialsId: 'jira-bot-token', variable: 'JIRA_TOKEN'),
+        ]) {
+            arches = buildlib.branch_arches(
+                "openshift-${params.BUILD_VERSION}", false,
+                params.DOOZER_DATA_GITREF ?: '', params.DOOZER_DATA_PATH ?: ''
+            ).toList()
+        }
         if ( params.EXCLUDE_ARCHES ) {
             excludeArches = commonlib.parseList(params.EXCLUDE_ARCHES)
             currentBuild.displayName += " [EXCLUDE ${excludeArches.join(', ')}]"
@@ -168,6 +178,7 @@ node() {
                     string(credentialsId: 'redis-server-password', variable: 'REDIS_SERVER_PASSWORD'),
                     string(credentialsId: 'openshift-art-build-bot-app-id', variable: 'GITHUB_APP_ID'),
                     file(credentialsId: 'openshift-art-build-bot-private-key.pem', variable: 'GITHUB_APP_PRIVATE_KEY_PATH'),
+                    string(credentialsId: 'jira-bot-token', variable: 'JIRA_TOKEN'),
                     string(credentialsId: 'jenkins-service-account', variable: 'JENKINS_SERVICE_ACCOUNT'),
                     string(credentialsId: 'jenkins-service-account-token', variable: 'JENKINS_SERVICE_ACCOUNT_TOKEN'),
                     file(credentialsId: 'konflux-gcp-app-creds-prod', variable: 'GOOGLE_APPLICATION_CREDENTIALS'),

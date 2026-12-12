@@ -32,6 +32,8 @@ Keep overlay definitions and pins in private build data. There is no `ASSEMBLY` 
 overlays are discovered from that checkout, and normal `stream` is never scanned
 by this job. Discovery pins the private build-data commit. The same repository and
 revision flow through build, plashet, bundle/FBC, and build-sync child jobs.
+These jobs bind the existing Jira credential for overlay validation; multi-sync
+also uses the selected repository and revision for its initial architecture lookup.
 
 `SKIP_PLASHET_CHECKS` passes `--skip-plashet-checks` to art-tools. It skips image
 and RHCOS RPM freshness checks that read plashet metadata. Image source/dependency

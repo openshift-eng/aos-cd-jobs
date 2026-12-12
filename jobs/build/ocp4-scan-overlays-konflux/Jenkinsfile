@@ -25,8 +25,8 @@ timeout(activity: true, time: 60, unit: 'MINUTES') {
                         commonlib.ocpVersionParam('VERSION', '4plus'),
                     string(
                         name: 'DOOZER_DATA_PATH',
-                        description: 'ocp-build-data fork to use (e.g. test customizations on your own fork)',
-                        defaultValue: "https://github.com/openshift-eng/ocp-build-data",
+                        description: 'Private ocp-build-data repository containing overlay definitions',
+                        defaultValue: "https://github.com/openshift-priv/ocp-build-data",
                         trim: true,
                     ),
                     string(

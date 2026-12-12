@@ -20,17 +20,20 @@ lands, select its branch with `ART_TOOLS_COMMIT`.
 | --- | --- |
 | `VERSION` | `4.14` |
 | `ART_TOOLS_COMMIT` | `ashwindasr@codex-art27460-overlay-rollout-gates` |
-| `DOOZER_DATA_PATH` | `https://github.com/ashwindasr/ocp-build-data` |
-| `DOOZER_DATA_GITREF` | `codex-art27474-ocp414-overlay-pilot` |
+| `DOOZER_DATA_PATH` | `https://github.com/openshift-priv/ocp-build-data` |
+| `DOOZER_DATA_GITREF` | `<private pilot branch>` |
 | `DRY_RUN` | `true` |
 | `MOCK` | `false` |
 | `IMAGE_LIST` | Leave empty to load the full group |
 | `SKIP_RPMS` | `true` (optional) |
 | `SKIP_PLASHET_CHECKS` | `true` to scan before overlay plashets exist (defaults to `false`) |
 
-The pilot branch defines `art27475`. There is no `ASSEMBLY` parameter: all active
+Keep overlay definitions and pins in private build data. There is no `ASSEMBLY` parameter: all active
 overlays are discovered from that checkout, and normal `stream` is never scanned
-by this job. Discovery pins the build-data commit for the per-overlay handoffs.
+by this job. Discovery pins the private build-data commit. The same repository and
+revision flow through build, plashet, bundle/FBC, and build-sync child jobs.
+These jobs bind the existing Jira credential for overlay validation; multi-sync
+also uses the selected repository and revision for its initial architecture lookup.
 
 `SKIP_PLASHET_CHECKS` passes `--skip-plashet-checks` to art-tools. It skips image
 and RHCOS RPM freshness checks that read plashet metadata. Image source/dependency

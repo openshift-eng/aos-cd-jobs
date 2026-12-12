@@ -24,12 +24,18 @@ lands, select its branch with `ART_TOOLS_COMMIT`.
 | `DOOZER_DATA_GITREF` | `codex-art27474-ocp414-overlay-pilot` |
 | `DRY_RUN` | `true` |
 | `MOCK` | `false` |
-| `IMAGE_LIST` | `openshift-enterprise-cli` (optional) |
+| `IMAGE_LIST` | Leave empty to load the full group |
 | `SKIP_RPMS` | `true` (optional) |
+| `SKIP_PLASHET_CHECKS` | `true` to scan before overlay plashets exist (defaults to `false`) |
 
 The pilot branch defines `art27475`. There is no `ASSEMBLY` parameter: all active
 overlays are discovered from that checkout, and normal `stream` is never scanned
 by this job. Discovery pins the build-data commit for the per-overlay handoffs.
+
+`SKIP_PLASHET_CHECKS` passes `--skip-plashet-checks` to art-tools. It skips image
+and RHCOS RPM freshness checks that read plashet metadata. Image source/dependency
+checks and RHCOS container version comparisons still run. This does not change
+plashet creation in downstream builds (`SKIP_PLASHETS` on `ocp4-konflux`).
 
 ## Before
 

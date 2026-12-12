@@ -224,9 +224,7 @@ node() {
                         }
                     }
                     withEnv(envVars) {
-                        buildlib.withOverlayJira(params.ASSEMBLY) {
-                            sh(script: cmd.join(' '), returnStdout: true)
-                        }
+                        sh(script: cmd.join(' '), returnStdout: true)
                     }
                 }
             }

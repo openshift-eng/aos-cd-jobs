@@ -709,17 +709,6 @@ String extractAdvisoryId(String elliottOut) {
     matches[0][1]
 }
 
-// Overlay entry points recheck the tracker's restricted Jira Security Level.
-def withOverlayJira(assembly, closure) {
-    if (!(assembly ==~ /art[0-9]+/) || env.JIRA_TOKEN) {
-        closure()
-        return
-    }
-    withCredentials([string(credentialsId: 'jira-bot-token', variable: 'JIRA_TOKEN')]) {
-        closure()
-    }
-}
-
 this.initialize()
 
 return this

@@ -160,9 +160,7 @@ node {
                         string(credentialsId: 'jenkins-service-account-token', variable: 'JENKINS_SERVICE_ACCOUNT_TOKEN'),
                     ]) {
                         withEnv(["BUILD_URL=${BUILD_URL}", "JOB_NAME=${JOB_NAME}"]) {
-                            buildlib.withOverlayJira(params.ASSEMBLY) {
-                                sh(script: cmd.join(' '), returnStdout: true)
-                            }
+                            sh(script: cmd.join(' '), returnStdout: true)
                         }
                     }
                 }

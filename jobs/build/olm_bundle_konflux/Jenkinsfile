@@ -188,10 +188,7 @@ node() {
                         try {
                             // Run the command and capture exit code
                             // Exit code 2 indicates UNSTABLE (partial bundle build success)
-                            def exitCode
-                            buildlib.withOverlayJira(params.ASSEMBLY) {
-                                exitCode = sh(script: cmd.join(' '), returnStatus: true)
-                            }
+                            def exitCode = sh(script: cmd.join(' '), returnStatus: true)
                             if (exitCode == 2) {
                                 currentBuild.result = 'UNSTABLE'
                                 echo "Pipeline completed with UNSTABLE status (some bundle builds failed, but FBC triggered for successful bundles)"

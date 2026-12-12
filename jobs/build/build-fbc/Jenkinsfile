@@ -217,9 +217,7 @@ node() {
                     echo "Will run ${cmd.join(' ')}"
                     withEnv(["BUILD_URL=${env.BUILD_URL}"]) {
                         try {
-                            buildlib.withOverlayJira(params.ASSEMBLY) {
-                                sh(script: cmd.join(' '), returnStdout: true)
-                            }
+                            sh(script: cmd.join(' '), returnStdout: true)
                         } catch (err) {
                             throw err
                         } finally {

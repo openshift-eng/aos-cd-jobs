@@ -67,6 +67,12 @@ node {
                             trim: true
                         ),
                         string(
+                            name: "IN_FLIGHT_PREV",
+                            description: "Required: in-flight release from the previous release line (e.g. 4.21.47 for 4.22), or 'none' when there is no in-flight release. Empty values are rejected.",
+                            defaultValue: "",
+                            trim: true
+                        ),
+                        string(
                             name: "DATE",
                             description: "(Optional) Expected release date. Format: YYYY-Mon-DD or YYYY-MM-DD (e.g. 2026-May-13 or 2026-05-13)",
                             defaultValue: "",
@@ -103,6 +109,12 @@ node {
             if (!params.BASIS_ASSEMBLY) {
                 error("BASIS_ASSEMBLY is required.")
             }
+            if (!params.IN_FLIGHT_PREV?.trim()) {
+                error("IN_FLIGHT_PREV is required: specify an X.Y.Z release from the previous release line, or 'none'.")
+            }
+            if (params.IN_FLIGHT_PREV != "none" && !(params.IN_FLIGHT_PREV ==~ /(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)/)) {
+                error("IN_FLIGHT_PREV must be 'none' or an X.Y.Z release (e.g. 4.21.47).")
+            }
             if (!params.KERNEL_NVRS && !params.IMAGE_NVRS) {
                 error("At least one of KERNEL_NVRS or IMAGE_NVRS must be provided.")
             }
@@ -128,6 +140,7 @@ node {
                 "-g", "openshift-${params.BUILD_VERSION}",
                 "--assembly", params.ASSEMBLY_NAME,
                 "--basis-assembly", params.BASIS_ASSEMBLY,
+                "--in-flight", params.IN_FLIGHT_PREV,
             ]
             if (params.KERNEL_NVRS) {
                 for (nvr in params.KERNEL_NVRS.split("[,\\n\\s]+")) {

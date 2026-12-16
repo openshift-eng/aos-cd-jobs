@@ -138,11 +138,6 @@ node {
                         defaultValue: false,
                     ),
                     booleanParam(
-                        name: 'SKIP_NODE_IMAGE_POST_BUILD_OPS',
-                        description: 'DEPRECATED alias for SKIP_POST_BUILD; retained for one transition window, will be removed',
-                        defaultValue: false,
-                    ),
-                    booleanParam(
                         name: 'SKIP_BUILD_SYNC',
                         description: 'Skip payload sync after the build (build-sync-multi for overlays, build-sync-konflux otherwise)',
                         defaultValue: false,
@@ -228,7 +223,7 @@ node {
             if (params.SKIP_EC_VERIFY) {
                 cmd << "--skip-ec-verify"
             }
-            if (params.SKIP_POST_BUILD || params.SKIP_NODE_IMAGE_POST_BUILD_OPS) {
+            if (params.SKIP_POST_BUILD) {
                 cmd << "--skip-post-build"
             }
             if (params.SKIP_BUILD_SYNC || (params.NETWORK_MODE && params.NETWORK_MODE != "")) {

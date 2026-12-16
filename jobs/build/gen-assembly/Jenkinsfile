@@ -34,8 +34,14 @@ node {
                         ),
                         string(
                             name: 'DOOZER_DATA_PATH',
-                            description: 'ocp-build-data fork to use (e.g. assembly definition in your own fork)',
+                            description: 'ocp-build-data repository to use. Changing this requires DRY_RUN.',
                             defaultValue: "https://github.com/openshift-eng/ocp-build-data",
+                            trim: true,
+                        ),
+                        string(
+                            name: 'DOOZER_DATA_GITREF',
+                            description: '(Optional, DRY_RUN only) ocp-build-data branch, tag, or commit. Empty uses openshift-BUILD_VERSION.',
+                            defaultValue: "",
                             trim: true,
                         ),
                         string(
@@ -123,6 +129,12 @@ node {
             if (!params.ASSEMBLY_NAME) {
                 error('ASSEMBLY_NAME is required.')
             }
+            def dataPath = params.DOOZER_DATA_PATH?.trim() ?: 'https://github.com/openshift-eng/ocp-build-data'
+            def normalizedDataPath = dataPath.replaceAll('/+$', '').replaceAll(/\.git$/, '')
+            if (!params.DRY_RUN && (params.DOOZER_DATA_GITREF?.trim() ||
+                    normalizedDataPath != 'https://github.com/openshift-eng/ocp-build-data')) {
+                error('Custom DOOZER_DATA_PATH or DOOZER_DATA_GITREF requires DRY_RUN=true.')
+            }
         }
 
         stage("gen-assembly") {
@@ -140,11 +152,14 @@ node {
             }
             cmd += [
                 "gen-assembly",
-                "--data-path", params.DOOZER_DATA_PATH,
+                "--data-path", params.DOOZER_DATA_PATH?.trim() ?: 'https://github.com/openshift-eng/ocp-build-data',
                 "--build-system", "konflux",
                 "-g", "openshift-$params.BUILD_VERSION",
                 "--assembly", params.ASSEMBLY_NAME,
             ]
+            if (params.DOOZER_DATA_GITREF?.trim()) {
+                cmd << "--data-gitref=${params.DOOZER_DATA_GITREF.trim()}"
+            }
             if (params.LIMIT_ARCHES) {
                 for (arch in params.LIMIT_ARCHES.split("[,\\s]+")) {
                     cmd << "--arch" << arch.trim()

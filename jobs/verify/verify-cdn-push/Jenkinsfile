@@ -46,6 +46,12 @@ node {
                         trim: true,
                     ),
                     string(
+                        name: 'BUILD_DATA_REPO_URL',
+                        description: 'Optional build-data repository as repo or repo@branch. Defaults to the group branch.',
+                        defaultValue: '',
+                        trim: true,
+                    ),
+                    string(
                         name: 'UPSTREAM_BUILD_URL',
                         description: '(Optional) URL of the build that triggered this CDN push; supplied automatically by artcd',
                         defaultValue: "",
@@ -91,13 +97,19 @@ node {
             if (params.REPORT_TO_MR) {
                 cmd << "--report-to-mr"
             }
+            def buildDataRepoUrl = params.BUILD_DATA_REPO_URL?.trim()
+            if (buildDataRepoUrl) {
+                cmd << '--build-data-repo-url="$VERIFY_CDN_BUILD_DATA_REPO_URL"'
+            }
 
             buildlib.withAppCiAsArtPublish() {
                 withCredentials([
                     string(credentialsId: 'art-bot-jenkins-gitlab', variable: 'GITLAB_TOKEN'),
                     string(credentialsId: 'art-bot-slack-token', variable: 'SLACK_BOT_TOKEN'),
+                    string(credentialsId: 'openshift-art-build-bot-app-id', variable: 'GITHUB_APP_ID'),
+                    file(credentialsId: 'openshift-art-build-bot-private-key.pem', variable: 'GITHUB_APP_PRIVATE_KEY_PATH'),
                 ]) {
-                    withEnv(["BUILD_URL=${BUILD_URL}", "JOB_NAME=${JOB_NAME}"]) {
+                    withEnv(["BUILD_URL=${BUILD_URL}", "JOB_NAME=${JOB_NAME}", "VERIFY_CDN_BUILD_DATA_REPO_URL=${buildDataRepoUrl ?: ''}"]) {
                         buildlib.init_artcd_working_dir()
                         echo "Will run: ${cmd.join(' ')}"
                         sh(script: cmd.join(' '))

@@ -10,6 +10,7 @@ reviewers:
 - adobes1
 - fgallott
 - fbladilo
+- shruti-rh
 approvers:
 - jupierce
 - joepvd
@@ -18,6 +19,7 @@ approvers:
 - ashwindasr
 - rayfordj
 - fgallott
+- shruti-rh
 emeritus_approvers:
 - sosiouxme
 - thiagoalessio

@@ -43,6 +43,11 @@ node {
                         defaultValue: "",
                         trim: true,
                     ),
+                    booleanParam(
+                        name: 'ALLOW_FAILED',
+                        description: 'Also consider terminal failed image NVRs in BUILD_LIST (e.g. its_error). Latest-build discovery remains success-only',
+                        defaultValue: false,
+                    ),
                     string(
                         name: 'DOOZER_DATA_PATH',
                         description: 'ocp-build-data fork to use (e.g. test customizations on your own fork)',
@@ -136,6 +141,9 @@ node {
             }
             if (params.BUILD_LIST) {
                 cmd << "--builds=${commonlib.cleanCommaList(params.BUILD_LIST)}"
+            }
+            if (params.ALLOW_FAILED) {
+                cmd << "--allow-failed"
             }
             if (params.EC_POLICY) {
                 cmd << "--ec-policy=${params.EC_POLICY}"

@@ -120,12 +120,19 @@ timeout(activity: true, time: 120, unit: 'MINUTES') {
 
                     // The quay-auth-file credential is mounted read-only, so `oc registry login`
                     // cannot merge the quay-proxy token into it. Copy it to a writable path and
-                    // merge the login into the copy; doozer's `oc image info` reads it via
-                    // REGISTRY_AUTH_FILE.
+                    // merge the login into the copy. Doozer prefers QUAY_AUTH_FILE when selecting
+                    // its registry config, while other tools use REGISTRY_AUTH_FILE, so point both
+                    // at the merged file.
                     def mergedAuthFile = "${env.WORKSPACE}/.docker-merged-auth.json"
                     sh "cp \"\$QUAY_AUTH_FILE\" ${mergedAuthFile}"
 
-                    withEnv(["BUILD_USER_EMAIL=${builderEmail?: ''}", "BUILD_URL=${BUILD_URL}", "JOB_NAME=${JOB_NAME}", "REGISTRY_AUTH_FILE=${mergedAuthFile}"]) {
+                    withEnv([
+                        "BUILD_USER_EMAIL=${builderEmail?: ''}",
+                        "BUILD_URL=${BUILD_URL}",
+                        "JOB_NAME=${JOB_NAME}",
+                        "QUAY_AUTH_FILE=${mergedAuthFile}",
+                        "REGISTRY_AUTH_FILE=${mergedAuthFile}",
+                    ]) {
                         try {
                             sh '''
                                 oc registry login \

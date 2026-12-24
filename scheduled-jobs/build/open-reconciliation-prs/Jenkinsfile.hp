@@ -29,8 +29,8 @@ node {
             "schedule-open-reconciliation-prs"
         ]
         for ( version in commonlib.ocpMajorVersions["4plus"] ) {
-            // High priority: versions >= 4.18
-            if (buildlib.cmp_version(version, "4.18") >= 0) {
+            // High priority: versions >= 4.20
+            if (buildlib.cmp_version(version, "4.20") >= 0) {
                 cmd << "--version=${version}"
             }
         }
